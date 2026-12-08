@@ -24,7 +24,12 @@ platform {
     pointer sparestart
     pointer sparetop
 
+    ; where the KERNAL keeps the last device used (FA):
+    ; the drive p8vi was loaded from (main.start_drive)
+    const uword LAST_DEVICE = $ba
+
     sub init() {
+       main.start_drive()
        ; Prog8's system init banks out the BASIC ROM, unless floats are used
        ; (they need it) or %option no_sysinit is set.  while BASIC is banked in,
        ; reads at $a000-$bfff return the ROM instead of the RAM underneath,

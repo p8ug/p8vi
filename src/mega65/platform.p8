@@ -22,7 +22,12 @@ platform {
     pointer sparestart
     pointer sparetop
 
+    ; where the KERNAL keeps the last device used (FA, SETLFS in ROM 920413):
+    ; the drive p8vi was loaded from (main.start_drive)
+    const uword LAST_DEVICE = $ba
+
     sub init() {
+       main.start_drive()
        ; use "Escape + 4" to change screen size to 40x25
 ;       txt.chrout(27)
 ;       txt.chrout('4')

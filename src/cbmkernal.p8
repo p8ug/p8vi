@@ -35,6 +35,16 @@ main {
         return 255
     }
 
+    ; (platform.init(), first) start on the drive p8vi was loaded from, the
+    ; KERNAL's last device (platform.LAST_DEVICE), when it is a disk drive's,
+    ; 8-30: a cartridge, an emulator's autostart or a loader may leave 0, 1
+    ; (the tape) or junk there, then it stays diskio's 8
+    sub start_drive() {
+        ubyte d = @(platform.LAST_DEVICE)
+        if d >= 8 and d <= 30
+            diskio.drivenumber = d
+    }
+
     ; a key from the keyboard buffer, 0 for none
     alias get_key = cbm.GETIN2
     ; the jiffy clock (1/60 s), low 16 bits

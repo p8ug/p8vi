@@ -87,8 +87,9 @@ a Model 4 the same with `p8vi-trs80m4.cmd`, or `p8vi-trs80m4x.cmd` with
 On the X16, the overlay builds are two files: copy `p8vi-cx16ovl.prg`
 and `p8vi-cx16ovl.non` to the same disk (or SD card folder), keeping their
 names, then `LOAD"P8VI-CX16OVL.PRG",8,1` and `RUN`.  The `.prg` is a small
-loader that reads the `.non` from drive 8; without it, it stops with
-`?CANNOT LOAD THE PROGRAM'S FILE`.  The same for `p8vi-cx16isoovl`.
+loader that reads the `.non` from the drive it was loaded from; without
+it, it stops with `?CANNOT LOAD THE PROGRAM'S FILE`.  The same for
+`p8vi-cx16isoovl`.
 
 On a Color Computer, copy `p8vi-coco.bin` (or `p8vi-coco3.bin` on a CoCo 3)
 to a Disk BASIC disk as `P8VI.BIN` (for example with toolshed's `decb copy
@@ -472,6 +473,12 @@ Writing it back over the same file then needs `:w!`, since the end of the
 file would be lost.
 
 Control characters (tabs too) show as `.`.
+
+**Which drive.**  On a Commodore, files are read from and written to the
+drive p8vi was loaded from (drive 9 after `LOAD"P8VI",9`), and so are
+`oscii.fnt`, the X16's `.non` and the `:@` commands.  When that can't be
+told (a cartridge or loader that doesn't leave a disk drive's number,
+8 to 30), it is drive 8.
 
 ## Disk commands
 

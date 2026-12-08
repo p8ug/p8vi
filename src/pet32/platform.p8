@@ -22,7 +22,12 @@ platform {
     pointer sparestart
     pointer sparetop
 
+    ; where the KERNAL keeps the last device used (FA, BASIC 2 and 4):
+    ; the drive p8vi was loaded from (main.start_drive)
+    const uword LAST_DEVICE = $d4
+
     sub init() {
+       main.start_drive()
        ; the RAM after the program, up to the screen at $8000 (a 32 KB PET)
        textstart = sys.progend()
        texttop = $8000

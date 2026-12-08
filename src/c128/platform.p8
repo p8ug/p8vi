@@ -48,7 +48,12 @@ platform {
     pointer sparestart = $1300
     pointer sparetop = $1be0
 
+    ; where the KERNAL keeps the last device used (FA):
+    ; the drive p8vi was loaded from (main.start_drive)
+    const uword LAST_DEVICE = $ba
+
     sub init() {
+       main.start_drive()
        ; Prog8 banks out the BASIC ROM on the C128: the program and the text
        ; have the RAM from $1c00 to $bfff
        textstart = sys.progend()

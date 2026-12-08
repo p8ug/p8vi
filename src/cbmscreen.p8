@@ -12,23 +12,20 @@ cbmscreen {
         %asm {{
             sta  P8ZP_SCRATCH_B1        ; n
             stx  _col
-            ; check for mega64 40/80
-.if sys.target == 65
-            lda  c65.VIDMODE            ; load VIC register
-            and  #%10000000         ; Look only at the H640 40/80 flag
-            beq  +
-            tya
-            asl  a
-            tay
-.endif
             ; the row's screen address
-+           tya
+            tya
+.if sys.target == 65
+            jsr  _rowaddr
+            sta  P8ZP_SCRATCH_W2
+            sty  P8ZP_SCRATCH_W2+1
+.else
             asl  a
             tay
             lda  txt.setchr._screenrows,y
             sta  P8ZP_SCRATCH_W2
             lda  txt.setchr._screenrows+1,y
             sta  P8ZP_SCRATCH_W2+1
+.endif
             ; spaces up to col, then the address of col
             lda  #$20
             ldy  #0
@@ -88,6 +85,33 @@ _spaces
             bne  -
 +           rts
 
+.if sys.target == 65
+_rowaddr
+            ; (the MEGA65: the KERNAL's screen, 40 or 80 columns, has no
+            ; row table) the address of screen row a, SCRNPTR + a * LINESTEP,
+            ; in A (lsb) and Y (msb); keeps X.  the screen is in the first
+            ; 64 KB, as the KERNAL's is.
+            sta  _ra_rows
+            lda  $d061
+            sta  _ra_msb
+            lda  $d060
+            ldy  _ra_rows
+            beq  +
+-           clc
+            adc  $d058
+            pha
+            lda  _ra_msb
+            adc  $d059
+            sta  _ra_msb
+            pla
+            dey
+            bne  -
++           ldy  _ra_msb
+            rts
+_ra_rows    .byte  0
+_ra_msb     .byte  0
+.endif
+
 _offsets    .byte  1, 0, 64, 32, 1, 192, 128, 128   ; 1: a control character
 _col        .byte  0
             ; !notreached!
@@ -134,17 +158,16 @@ _down
             bne  -
 +           rts
 _copy
-.if sys.target == 65
-            tay
-            lda  c65.VIDMODE            ; load VIC register
-            and  #%10000000         ; Look only at the H640 40/80 flag
-            beq  +
-            tya
-            asl  a
-            tay
-+           tya
-.endif
             ; row a to row x (keeps x)
+.if sys.target == 65
+            jsr  p8b_cbmscreen.p8s_put_row._rowaddr
+            sta  P8ZP_SCRATCH_W1
+            sty  P8ZP_SCRATCH_W1+1
+            txa
+            jsr  p8b_cbmscreen.p8s_put_row._rowaddr
+            sta  P8ZP_SCRATCH_W2
+            sty  P8ZP_SCRATCH_W2+1
+.else
             asl  a
             tay
             lda  txt.setchr._screenrows,y
@@ -152,22 +175,13 @@ _copy
             lda  txt.setchr._screenrows+1,y
             sta  P8ZP_SCRATCH_W1+1
             txa
-.if sys.target == 65
-            tay
-            lda  c65.VIDMODE            ; load VIC register
-            and  #%10000000         ; Look only at the H640 40/80 flag
-            beq  +
-            tya
-            asl  a
-            tay
-+           tya
-.endif
             asl  a
             tay
             lda  txt.setchr._screenrows,y
             sta  P8ZP_SCRATCH_W2
             lda  txt.setchr._screenrows+1,y
             sta  P8ZP_SCRATCH_W2+1
+.endif
             ldy  p8b_main.p8v_SCREEN_WIDTH
             dey
 -           lda  (P8ZP_SCRATCH_W1),y

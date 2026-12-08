@@ -17,7 +17,12 @@ platform {
     pointer sparestart
     pointer sparetop
 
+    ; where the KERNAL keeps the last device used (FA, SETLFS in ROM R48, R49):
+    ; the drive p8vi was loaded from (main.start_drive)
+    const uword LAST_DEVICE = $0292
+
     sub init() {
+       main.start_drive()
        if features.ISO {
            txt.iso()
            main.EMPTY_ROW[0] = $7e     ; vi's ~ (ISO has it, PETSCII hasn't)

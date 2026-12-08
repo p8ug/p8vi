@@ -36,7 +36,7 @@ later.
 | `build/p8vi-c64reu.prg` | `src/p8vi_c64reu.p8` | C64 with the page store, for text in an REU |
 | `build/p8vi-c64disk.prg` | `src/p8vi.p8` | An experiment: C64 with the page store, its pages in SEQ files (`p8vi.swp...`) on the drive, for fast devices (IDE64, RAMLink, CMD HD); `src/diskpage` |
 | `build/p8vi-cx16.prg` | `src/p8vi_cx16.p8` | Commander X16, text in banked RAM (the page store) |
-| `build/p8vi-cx16ovl.prg`, `build/p8vi-cx16isoovl.prg` | `src/p8vi_cx16ovl.p8`, `src/p8vi_cx16isoovl.p8` | The X16 builds with overlays (p8c's `%overlay`): part of the code in banked RAM, for room in main RAM; the `.prg` is a small loader that reads the `.non` of the same name from drive 8, so both go on the disk |
+| `build/p8vi-cx16ovl.prg`, `build/p8vi-cx16isoovl.prg` | `src/p8vi_cx16ovl.p8`, `src/p8vi_cx16isoovl.p8` | The X16 builds with overlays (p8c's `%overlay`): part of the code in banked RAM, for room in main RAM; the `.prg` is a small loader that reads the `.non` of the same name from the drive it was loaded from, so both go on the disk |
 | `build/p8vi-cx16iso.prg` | `src/p8vi_cx16iso.p8` | Commander X16 in ISO mode: ASCII/ISO text shown as it is (`{ \| } ~ _`), file names in ISO; built from `%encoding iso` copies of the sources (`tools/encode_copy.py`, `bugs/encoding_option.md`), in progress |
 | `build/p8vi-mega65.prg` | `src/p8vi_mega65.p8` | MEGA65 (MEGA65 mode), with the ASCII characters for ASCII files, in progress |
 | `build/p8vi-mega65dma.prg` | `src/p8vi_mega65dma.p8` | The same with the page store: text in attic RAM (or chip RAM banks 4 and 5) through DMA, in progress |

@@ -22,7 +22,12 @@ platform {
     pointer sparestart
     pointer sparetop
 
+    ; where the KERNAL keeps the last device used (FA):
+    ; the drive p8vi was loaded from (main.start_drive)
+    const uword LAST_DEVICE = $ae
+
     sub init() {
+       main.start_drive()
        ; (in RAM mode already: rammode.p8)
        ; the RAM after the program, up to $fc00 (the KERNAL's page of bank
        ; switching routines, then I/O from $fd00)

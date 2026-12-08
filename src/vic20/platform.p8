@@ -21,7 +21,12 @@ platform {
     pointer sparestart
     pointer sparetop
 
+    ; where the KERNAL keeps the last device used (FA):
+    ; the drive p8vi was loaded from (main.start_drive)
+    const uword LAST_DEVICE = $ba
+
     sub init() {
+       main.start_drive()
        ; RAM after the program: blocks 1-3 ($2000-$7fff, $8000 is the
        ; character ROM).  blocks 2 and 3 are optional; a block the program
        ; itself reaches into must be there, and must not be tested (that
