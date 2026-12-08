@@ -259,6 +259,7 @@ Not on the VIC-20, the X16, the TRS-80 Model III, `p8vi-c64font`, `p8vi-mega65dm
 | `Ctrl-G` | show line count and free memory | ✅ |
 | `:@cmd` | send a command to the drive, like `@` in the DOS wedge: `:@s:name` deletes a file, `:@r:new=old` renames one (not on the VIC-20) | ✅ |
 | `:@` | show the drive status (not on the VIC-20) | ✅ |
+| `:@9` | use drive 9 (8 to 30) from now on, for files and disk commands, and show its status; "no such drive" if it isn't there (not on the VIC-20 or the PET) | ✅ |
 | `:@$`, `:@$:pattern` | show the disk directory, or the files that match (`:@$:*.txt`); a key shows the next screen, Escape stops (not on the VIC-20) | ✅ |
 | `:s/old/new/`, `:s/old/new/g` | replace old with new in the cursor line: the first one, or all with `g` (not on the VIC-20) | ✅ |
 | `:%s/…`, `:5,10s/…`, `:.,$s/…` | `:s` on a range of lines: `%` all lines, `a,b` with line numbers, `.` (cursor line), `$` (last line) | ✅ |

@@ -478,7 +478,8 @@ Control characters (tabs too) show as `.`.
 drive p8vi was loaded from (drive 9 after `LOAD"P8VI",9`), and so are
 `oscii.fnt`, the X16's `.non` and the `:@` commands.  When that can't be
 told (a cartridge or loader that doesn't leave a disk drive's number,
-8 to 30), it is drive 8.
+8 to 30), it is drive 8.  `:@9` changes it (see [Disk
+commands](#disk-commands)).
 
 ## Disk commands
 
@@ -487,6 +488,7 @@ Commodore drives only, not on the VIC-20:
 | Command | Does |
 |---------|------|
 | `:@` | show the drive status |
+| `:@9` | use drive 9 (8 to 30) from now on, for files and disk commands, and show its status; "no such drive" if it isn't there |
 | `:@cmd` | send a command to the drive, like the DOS wedge: `:@s:name` deletes a file, `:@r:new=old` renames one (on the MEGA65: `:@r0:new=0:old`) |
 | `:@$`, `:@$:pattern` | show the directory, or the files that match (`:@$:*.txt`); a key shows the next screenful, `Esc` stops |
 | `:r $`, `:r $:pattern` | read the directory into the text, one line per file |
@@ -697,4 +699,5 @@ VIC-20 or the PET, or in `p8vi-mega65dma`.
 | `:set nu` | line numbers | `:set nonu` | no line numbers |
 | `:@` † | drive status | `:@`cmd † | drive command |
 | `:@$` ‡ | directory | `:r $` ‡ | directory into text |
+| `:@9` † | use drive 9 | | |
 | `:rec` | recover after a crash (REU, X16) | `Ctrl-G` | lines and room |

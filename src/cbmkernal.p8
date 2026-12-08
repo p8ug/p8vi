@@ -159,9 +159,33 @@ main {
 
     ; :@cmd - send a command to the drive (like @ in the DOS wedge) and show
     ; its reply; :@ alone shows the drive status.  :@$ shows the directory.
+    ; :@9 (a number, 8-30) uses that drive from now on (files, :@, the
+    ; directory) and shows its status, if it is there.
     sub dos_cmd(str command) {
         if features.DIR and command[0] == '$' {
             dir_cmd(command, false)
+            return
+        }
+        ; (no DOS command starts with a digit)
+        if command[0] - '0' < 10 {
+            uword drive = conv.str2uword(command)
+            if drive >= 8 and drive <= 30 {
+                ; is it there?  reading the status of a drive that isn't
+                ; hangs when another drive is on the bus (CHKIN's TKSA waits
+                ; for a talker); OPEN with a name gives 5, device not
+                ; present, instead.  ("#" only takes a buffer in the drive)
+                cbm.SETNAM(1, "#")
+                cbm.SETLFS(11, lsb(drive), 2)
+                void cbm.OPEN()
+                if_cc {
+                    cbm.CLOSE(11)
+                    diskio.drivenumber = lsb(drive)
+                    disk_error()
+                    return
+                }
+                cbm.CLOSE(11)
+            }
+            status("no such drive")
             return
         }
         ; (features.ISO, the X16's ISO mode) the command's letters, before
