@@ -78,6 +78,9 @@ export Z88DK
 PCCARGSC64 = -srcdirs "src:src/c64" -map -asmlist -target c64
 PCCARGSC64REU = -srcdirs "src:src/c64reu:src/c64" -map -asmlist -target c64
 PCCARGSC64XMEM = -srcdirs "src:src/c64xmem:src/c64" -map -asmlist -target c64
+# the overlay test build: the xmem test build with part of its code in
+# overlays (p8vi-c64ovl.prg and .non, not in the release)
+PCCARGSC64OVL = $(PCCARGSC64XMEM)
 PCCARGSC64DISK = -srcdirs "src:src/diskpage:src/c64" -map -asmlist -target c64
 PCCARGSC64FONT = $(PCCARGSC64REU)
 # the X16: the page store in banked RAM.  the ISO mode build compiles every
@@ -189,6 +192,8 @@ build/p8vi-c64reu.prg: src/p8vi_c64reu.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64REU) -o $@ $<
 build/p8vi-c64xmem.prg: src/p8vi_c64reu.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64XMEM) -o $@ $<
+build/p8vi-c64ovl.prg: src/p8vi_c64ovl.p8 $(SRCS)
+	$(PCC) $(PCCARGSC64OVL) -o $@ $<
 build/p8vi-c64disk.prg: src/p8vi.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64DISK) -o $@ $<
 build/p8vi-c64font.prg: src/p8vi_c64font.p8 $(SRCS) build/oscii.fnt
@@ -718,6 +723,13 @@ test-c64xmem: build/p8vi-c64xmem.prg
 	$(PYTHON) -B $(RECTEST) --prg $<
 	$(PYTHON) -B $(EDTEST) screen --prg $< --reu 512
 
+# the overlay test build (not in test-all): the same, with its .non on the
+# test disks (so not read-dir: the directory it reads in has the .non too)
+test-c64ovl: build/p8vi-c64ovl.prg
+	$(PYTHON) -B $(EDTEST) files --prg $< --reu 512 --limit 3000000000 --skip read-dir
+	$(PYTHON) -B $(RECTEST) --prg $<
+	$(PYTHON) -B $(EDTEST) screen --prg $< --reu 512
+
 # the C64 disk build (pages in SEQ files on the 1541), with the REU suites'
 # 6 KB text (--paged).  huge and bigundo are left out: their 30-64 KB of text
 # and its pages don't fit on a 1541 disk beside the program
@@ -951,7 +963,7 @@ size: $(PROGS)
 audit: $(PROGS)
 	$(PYTHON) $(ASMAUDIT) build/p8vi-c64.asm build/p8vi-c64reu.asm build/p8vi-c64font.asm build/p8vi-cx16.asm build/p8vi-vic20.asm
 
-.PHONY: all build clean release test-c64xmem disk font c64 cx16 trs80 trs80m4 trs80m4x cpm dos appleii atari atarist macplus coco host amiga x16-dir frehd-dir amiga-dir quick test-all $(TESTS)
+.PHONY: all build clean release test-c64xmem test-c64ovl disk font c64 cx16 trs80 trs80m4 trs80m4x cpm dos appleii atari atarist macplus coco host amiga x16-dir frehd-dir amiga-dir quick test-all $(TESTS)
 
 #
 # end-of-file

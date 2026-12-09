@@ -4,6 +4,7 @@
 %import textio
 %import cbmscreen
 %import font
+%import p8c_build
 
 ;
 ; platform specific -- could merge to main
@@ -40,6 +41,16 @@ platform {
            texttop = $a000
        else
            texttop = $cfe0     ; Prog8 keeps the R0-R15 virtual registers at $cfe0-$cfff
+       ; (the overlay build, p8vi-c64ovl) $c000-$cfdf is the overlays'
+       ; window.  their first call reads the .non file into the REU (when it
+       ; isn't there yet, the first time after the machine was switched on):
+       ; make it here, from the drive p8vi was loaded from, not in the middle
+       ; of something
+       if p8c_build.OVERLAYS {
+           texttop = $c000
+           txt.print("\x93loading p8vi...")
+           load_overlays()
+       }
        ; (the font build) the text memory ends at the screen
        ; and $cc00-$cfdf (after the screen) is spare memory: the key
        ; buffers there leave the REU's page slots room below the screen
@@ -61,6 +72,10 @@ platform {
        main.MIN_ROW         = 0
        main.MAX_ROW         = main.SCREEN_HEIGHT - main.STATUS_HEIGHT - 1
        main.STATUS_LINE     = main.SCREEN_HEIGHT - 1
+    }
+
+    ; (the overlay build) a call into an overlay, to load them
+    sub load_overlays() {
     }
 
     ; before the program ends (the font build only)

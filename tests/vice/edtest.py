@@ -489,9 +489,13 @@ def make_disk(d64, prg, text, blocks_free=None):
     txt = d64 + '.txt'
     with open(txt, 'wb') as f:
         f.write(text)
+    # an overlay build's overlays (p8vi-c64ovl): name.non beside name.prg,
+    # under the name the build gave it
+    non = os.path.splitext(prg)[0] + '.non'
     subprocess.run(['c1541', '-format', 'test,52', 'd64', d64, '-attach', d64,
                     '-write', prg, 'p8vi,p', '-write', txt, 't.txt,s'] +
-                   (['-write', FONT, 'oscii.fnt,p'] if FONT else []),
+                   (['-write', FONT, 'oscii.fnt,p'] if FONT else []) +
+                   (['-write', non, os.path.basename(non) + ',p'] if os.path.exists(non) else []),
                    check=True, capture_output=True)
     if blocks_free is not None:
         # a file that fills the disk up to blocks_free blocks

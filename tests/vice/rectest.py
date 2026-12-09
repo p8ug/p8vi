@@ -100,6 +100,11 @@ def run(args, name, crash):
                 return False, f'  {name}: FAIL, the editor did not come up'
             edtest.monitor(port, ['keybuf ' + keys], 10)
         if crash:
+            # (a build that is still loading, an overlay build reading its
+            # .non: the two counters are RAM it hasn't set yet, and can be
+            # equal) the editor first
+            if not edtest.MONITOR_KEYS and not edtest.wait_for_editor(port):
+                return False, f'  {name}: FAIL, the editor did not come up'
             # wait until the editor has changed the text and synced it
             end = time.time() + 60
             while time.time() < end:
