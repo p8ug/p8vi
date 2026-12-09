@@ -485,6 +485,13 @@ def dir_text(args, text, after):
 FONT = None
 
 
+def font_dump(screen):
+    """The monitor command that reads the C64 font build's screen at hex
+    address screen."""
+    start = int(screen, 16)
+    return f'm {start:04x} {start + 999:04x}'
+
+
 def make_disk(d64, prg, text, blocks_free=None):
     txt = d64 + '.txt'
     with open(txt, 'wb') as f:
@@ -815,6 +822,8 @@ def main():
     ap.add_argument('--skip', action='append', default=[], metavar='SUITE',
                     help='leave this suite out (for builds with little room)')
     ap.add_argument('--font', metavar='FNT', help='the font build: its font file, and its tests')
+    ap.add_argument('--font-screen', metavar='HEX', default='c800',
+                    help="the C64 font build's screen address (b800 in the overlay font build)")
     ap.add_argument('--machine', default='c64', choices=['c64', 'pet', 'plus4', 'c128', 'c128-80'])
     ap.add_argument('--jiffydos', action='store_true',
                     help="the C64 with JiffyDOS: VICE's jiffykernal and jiffy1541II ROMs (in VICE's ROM directories)")
@@ -831,8 +840,8 @@ def main():
     FILE_PORTS = itertools.count(args.port + 500)
     if args.font:
         FONT = os.path.abspath(args.font)
-        # (the C64 font build's screen is at $c800)
-        SCREEN_DUMP = (machine or {}).get('FONT_DUMP', 'm c800 cbe7')
+        # (the C64 font build's screen is at $c800, or with --font-screen)
+        SCREEN_DUMP = (machine or {}).get('FONT_DUMP', font_dump(args.font_screen))
     if args.reu:
         EMU.extend(['-reu', '-reusize', str(args.reu)])
     if args.jiffydos:

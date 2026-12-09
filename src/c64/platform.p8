@@ -51,13 +51,13 @@ platform {
            txt.print("\x93loading p8vi...")
            load_overlays()
        }
-       ; (the font build) the text memory ends at the screen
-       ; and $cc00-$cfdf (after the screen) is spare memory: the key
-       ; buffers there leave the REU's page slots room below the screen
-       if features.FONT and texttop > font.SCREEN {
-           texttop = font.SCREEN
+       ; (the font build) the text memory ends at the font or its screen,
+       ; and after the screen is spare memory: the key buffers there leave
+       ; the REU's page slots room below
+       if features.FONT and texttop > font.LOW {
+           texttop = font.LOW
            sparestart = font.SCREEN + $0400
-           sparetop = $cfe0
+           sparetop = font.SPARE_TOP
        }
        if features.FONT and not font.start() {
            txt.print("can't load oscii.fnt\n")

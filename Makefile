@@ -84,6 +84,10 @@ PCCARGSC64OVL = $(PCCARGSC64XMEM)
 # the xmem font test build: the font build on the xmem page store, with
 # room for one page slot below the font's screen (not in the release)
 PCCARGSC64XMEMFONT = $(PCCARGSC64XMEM)
+# the overlay font test build (p8vi-ovlfont: with ".non" its file name
+# fits a CBM disk's 16 characters): the font build with overlays, its font
+# and screen in VIC-II bank 2 below the overlays' window (not in the release)
+PCCARGSC64OVLFONT = $(PCCARGSC64XMEM)
 PCCARGSC64DISK = -srcdirs "src:src/diskpage:src/c64" -map -asmlist -target c64
 PCCARGSC64FONT = $(PCCARGSC64REU)
 # the X16: the page store in banked RAM.  the ISO mode build compiles every
@@ -199,6 +203,8 @@ build/p8vi-c64ovl.prg: src/p8vi_c64ovl.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64OVL) -o $@ $<
 build/p8vi-c64xmemfont.prg: src/p8vi_c64font.p8 $(SRCS) build/oscii.fnt
 	$(PCC) $(PCCARGSC64XMEMFONT) -o $@ $<
+build/p8vi-ovlfont.prg: src/p8vi_c64ovlfont.p8 $(SRCS) build/oscii.fnt
+	$(PCC) $(PCCARGSC64OVLFONT) -o $@ $<
 build/p8vi-c64disk.prg: src/p8vi.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64DISK) -o $@ $<
 build/p8vi-c64font.prg: src/p8vi_c64font.p8 $(SRCS) build/oscii.fnt
@@ -735,6 +741,13 @@ test-c64ovl: build/p8vi-c64ovl.prg
 	$(PYTHON) -B $(RECTEST) --prg $<
 	$(PYTHON) -B $(EDTEST) screen --prg $< --reu 512
 
+# (its screen at $b800; bigundo's files don't fit on the disk beside its
+# .non and font)
+test-ovlfont: build/p8vi-ovlfont.prg build/oscii.fnt
+	$(PYTHON) -B $(EDTEST) files --prg $< --font build/oscii.fnt --font-screen b800 --reu 512 --limit 3000000000 $(FONT_SKIP) --skip bigundo
+	$(PYTHON) -B $(RECTEST) --prg $< --font build/oscii.fnt --font-screen b800
+	$(PYTHON) -B $(EDTEST) screen --prg $< --font build/oscii.fnt --font-screen b800 --reu 512
+
 # (it needs an REU: no suite without one)
 test-c64xmemfont: build/p8vi-c64xmemfont.prg build/oscii.fnt
 	$(PYTHON) -B $(EDTEST) files --prg $< --font build/oscii.fnt --reu 512 --limit 3000000000 $(FONT_SKIP)
@@ -974,7 +987,7 @@ size: $(PROGS)
 audit: $(PROGS)
 	$(PYTHON) $(ASMAUDIT) build/p8vi-c64.asm build/p8vi-c64reu.asm build/p8vi-c64font.asm build/p8vi-cx16.asm build/p8vi-vic20.asm
 
-.PHONY: all build clean release test-c64xmem test-c64ovl test-c64xmemfont disk font c64 cx16 trs80 trs80m4 trs80m4x cpm dos appleii atari atarist macplus coco host amiga x16-dir frehd-dir amiga-dir quick test-all $(TESTS)
+.PHONY: all build clean release test-c64xmem test-c64ovl test-c64xmemfont test-ovlfont disk font c64 cx16 trs80 trs80m4 trs80m4x cpm dos appleii atari atarist macplus coco host amiga x16-dir frehd-dir amiga-dir quick test-all $(TESTS)
 
 #
 # end-of-file

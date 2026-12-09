@@ -150,6 +150,7 @@ def main():
     ap.add_argument('--work', default='build')
     ap.add_argument('--port', type=int, default=6640)
     ap.add_argument('--font', metavar='FNT', help='the font build: its font file')
+    ap.add_argument('--font-screen', metavar='HEX', default='c800', help="its screen (edtest.py's --font-screen)")
     ap.add_argument('--jiffydos', action='store_true', help="the C64 with JiffyDOS (edtest.py's --jiffydos)")
     ap.add_argument('--machine', default='c64', choices=['c64', 'c128', 'c128-80'])
     ap.add_argument('--no-reu', action='store_true', help='without an REU (the C128: the text in bank 1)')
@@ -163,7 +164,7 @@ def main():
         edtest.EMU.extend(edtest.JIFFYDOS)
     if args.font:
         edtest.FONT = os.path.abspath(args.font)
-        edtest.SCREEN_DUMP = (machine or {}).get('FONT_DUMP', 'm c800 cbe7')
+        edtest.SCREEN_DUMP = (machine or {}).get('FONT_DUMP', edtest.font_dump(args.font_screen))
     args.prg = os.path.abspath(args.prg)
     args.work = os.path.abspath(args.work)
     results = [run(args, 'crash', True), run(args, 'clean', False)]

@@ -1,11 +1,13 @@
 %import diskio
 %import textio
+%import p8c_build
 
 ;
 ; the C64 font build (p8vi-c64font, features.FONT): a font loaded from
 ; oscii.fnt (a 2 KB character set saved with load address $f800) into the
 ; RAM under the KERNAL ROM, and the screen moved to $c800, both in VIC-II
-; bank 3 ($c000-$ffff).  The font is the C64's lowercase set with ASCII
+; bank 3 ($c000-$ffff); with overlays (p8vi-ovlfont) at $b000 and $b800 in
+; bank 2, below the overlays' window.  The font is the C64's lowercase set with ASCII
 ; characters in place of some graphics ones, so PETSCII shows them:
 ;   \ $5c  ^ $5e  _ $5f  ` $c0  { $db  | $dc  } $dd  ~ $de
 ; (charset.p8 translates ASCII files to these.)  The KERNAL draws on the
@@ -14,13 +16,30 @@
 ; at the screen.
 ;
 font {
-    const uword SCREEN = $c800
-    const uword CHARS = $f800
-    ; the VIC-II's memory pointers: the screen at $0800 and the characters
-    ; at $3800 in the bank
-    const ubyte VMCSB_FONT = $2e
+    ; VIC-II bank 3: the screen at $c800, the characters under the KERNAL.
+    ; (with overlays, p8c_build.OVERLAYS) $c000-$cfdf is their window, so
+    ; bank 2: the characters at $b000 and the screen at $b800, in the RAM
+    ; under BASIC ($9000-$9fff would show the character ROM to the VIC-II)
+    const uword SCREEN = if p8c_build.OVERLAYS $b800 else $c800
+    const uword CHARS = if p8c_build.OVERLAYS $b000 else $f800
+    ; the lowest address the font and its screen use: the text memory ends
+    ; there.  after the screen, up to SPARE_TOP, is spare memory
+    const uword LOW = if p8c_build.OVERLAYS CHARS else SCREEN
+    const uword SPARE_TOP = if p8c_build.OVERLAYS $c000 else $cfe0
+    ; the VIC-II's memory pointers: the screen at $3800 and the characters at
+    ; $3000 in bank 2, or the screen at $0800 and the characters at $3800 in
+    ; bank 3
+    const ubyte VMCSB_FONT = if p8c_build.OVERLAYS $ec else $2e
+    ; CIA 2's bits for the bank (inverted: %01 is bank 2, %00 bank 3)
+    const ubyte BANK_BITS = if p8c_build.OVERLAYS %01 else %00
     ; how far the screen rows move
     const ubyte MOVE = msb(SCREEN) - $04
+
+    ; (checked when the program is assembled) with overlays, neither the
+    ; font nor its screen may be in their window at $c000-$cfdf
+    %asm {{
+        .cerror p8b_p8c_build.p8c_OVERLAYS != 0 && ((p8c_SCREEN < $cfe0 && p8c_SCREEN + $0400 > $c000) || (p8c_CHARS < $cfe0 && p8c_CHARS + $0800 > $c000)), "font: the font or its screen is in the overlays' window $c000-$cfdf"
+    }}
 
     str FILE = "oscii.fnt"
     ubyte old_vmcsb
@@ -28,7 +47,7 @@ font {
     ; load the font and show it.  returns false if oscii.fnt didn't load.
     sub start() -> bool {
         bool failed
-        ; (not diskio.load(): the font ends at $ffff, so the end address it
+        ; (not diskio.load(): the font can end at $ffff, so the end address it
         ; returns wraps to 0, its value for an error)
         cbm.SETNAM(len(FILE), FILE)
         cbm.SETLFS(1, diskio.drivenumber, 0)
@@ -36,7 +55,7 @@ font {
         if failed
             return false
         old_vmcsb = c64.VMCSB
-        set_bank(%00)
+        set_bank(BANK_BITS)
         c64.VMCSB = VMCSB_FONT
         cbm.HIBASE = msb(SCREEN)
         move_rows(MOVE)
