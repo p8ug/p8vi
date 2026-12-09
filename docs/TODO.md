@@ -224,7 +224,7 @@ and editing then go about as with an REU.
     font build's) on either screen, src/c128font/font.p8; without the file
     the ROM's font stays.  The font cost one page slot (755 bytes).
   - `p8vi-c128reu` (`make test-c128reu`): the pages in an REU, 192 KB
-    for the text, yank and undo (src/c128reu, src/c64/reu.p8), or in bank
+    for the text, yank and undo (src/c128reu, src/c64reu/reu.p8), or in bank
     1 without one; the bank 1 build's room savings and also the one row
     scrolling off (`features.SCROLL`), for 2 page slots.
   - p8vi-c128x, and p8vi-c128reu without an REU, use all of bank 1,

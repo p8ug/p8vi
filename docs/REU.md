@@ -10,17 +10,21 @@ only (1 KB pages copied to and from cache slots, not the 8 KB window).
 
 | File | What |
 |------|------|
-| `src/c64/reu.p8` | REU driver: finds the REU and its size, switches 8 KB banks |
-| `src/c64/reucompat.p8` | the X16's banking routines (`cx16.rambank()` ...) and banked `diskio.load()` on the C64 |
-| `src/c128/reucompat.p8` | the same for the C128 (not tested) |
-| `src/c64/xmem_platform.p8` | `xmem` for the C64, on `reu` |
+| `src/c64reu/reu.p8` | REU driver: finds the REU and its size, switches 8 KB banks.  The C64 and C128 REU builds use `detect()` and `cmd()` |
 | `src/cx16/xmem_platform.p8` | `xmem` for the X16, on its banked RAM from bank 2 |
 
-`xmem` is the interface for p8vi: `xmem.init()` returns the number of
-banks (0 without extended memory), `xmem.select(n)` shows bank n at
-`$a000`.  Bank numbers start at 0 on both machines.  The C64 version
-imports only `reu`, not `reucompat`, so a program using it keeps the
-library's `diskio.load` and `x16jsrfar`.
+`reu.p8` was in `src/c64` until p8c got its own `reu` and `xmem` library
+modules (`lib/docs/reu.md`, `lib/docs/xmem.md`): a module in a `-srcdirs`
+directory comes before the library's, so `src/c64/reu.p8` would have hidden
+the library's `reu` from every C64 build, also from the library's own
+`xmem`.  It is now only in the source directories of the builds that use
+it.  The xmem test build, `p8vi-c64xmem` (`src/c64xmem`), uses the
+library's modules instead (see `docs/TEXT-STORE.md`).
+
+`src/c64/reucompat.p8`, `src/c128/reucompat.p8` and the C64's
+`src/c64/xmem_platform.p8` were removed then: no build used them, and they
+called internal names of p8vi's `reu`.  The sections below describe them
+as they were (they are in the git history, commit 60d06c0).
 
 `reu.p8` and `reucompat.p8` are a copy of a separate project; the
 changes below are meant to go back there.
@@ -140,7 +144,7 @@ To carry back to the original project:
 - The C128 version is untested.  Its `reujsrfar` doesn't switch back to
   the previous REU bank after the call (the C64 one does), and `bank()` may
   use zero page that overlaps `$02-$08`, where the KERNAL's JSRFAR keeps
-  its arguments.  It also needs `reu.p8`, which is in `src/c64/`.
+  its arguments.
 - The asm in `reucompat` uses the compiler's internal names
   (`p8b_reu.p8s_bank`, `p8b_reu.p8v_current_bank`), which can change
   between compiler versions.

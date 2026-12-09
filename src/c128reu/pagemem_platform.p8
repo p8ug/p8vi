@@ -12,7 +12,7 @@
 ; Both keep their contents over a reset: they start with two header slots
 ; of HEADER_SIZE bytes (to find the text again, docs/XMEM-DESIGN.md), the
 ; pages come after them.  The REU's as in the C64 REU build (src/c64reu,
-; with src/c64/reu.p8); bank 1: headers at $0400 and $0800, 60 pages of
+; with src/c64reu/reu.p8); bank 1: headers at $0400 and $0800, 60 pages of
 ; 1 KB from $0c00 (src/c128/bank1.p8 copies).
 ;
 ; The scratch buffer and, if there is room, one slot are in the golden RAM

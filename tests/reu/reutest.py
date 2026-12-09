@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""REU tests in VICE (x64sc in the PATH), for src/c64/reu.p8.
+"""REU tests in VICE (x64sc in the PATH), for src/c64reu/reu.p8.
 
 detect: tests/reu/reudetect.p8 with every REU size and without an REU: the
         size found must be right and the REU's memory unchanged.

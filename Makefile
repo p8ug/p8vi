@@ -72,9 +72,12 @@ export Z88DK
 # the C64: the full editor and the gap buffer (src/p8vi.p8); the REU build,
 # the page store (src/c64reu before src/c64); the disk build, the page store
 # with its pages in SEQ files on the drive (src/diskpage); the font build,
-# the REU build with its own font (src/c64/font.p8)
+# the REU build with its own font (src/c64/font.p8).  the xmem test build:
+# the REU build's page store on the library's xmem and xpages (src/c64xmem,
+# not in the release)
 PCCARGSC64 = -srcdirs "src:src/c64" -map -asmlist -target c64
 PCCARGSC64REU = -srcdirs "src:src/c64reu:src/c64" -map -asmlist -target c64
+PCCARGSC64XMEM = -srcdirs "src:src/c64xmem:src/c64" -map -asmlist -target c64
 PCCARGSC64DISK = -srcdirs "src:src/diskpage:src/c64" -map -asmlist -target c64
 PCCARGSC64FONT = $(PCCARGSC64REU)
 # the X16: the page store in banked RAM.  the ISO mode build compiles every
@@ -92,10 +95,10 @@ PCCARGSM65DMA = -srcdirs "src:src/mega65dma:src/mega65" -map -asmlist -target me
 PCCARGSPLUS4 = -srcdirs "src:src/plus4" -map -asmlist -target plus4
 # the C128 in its own mode, on the VIC-II or the VDC; the bank 1 build (the
 # page store in RAM bank 1, a font build too); the REU build (an REU, or
-# bank 1; src/c64 for its reu.p8)
+# bank 1; src/c64reu for its reu.p8)
 PCCARGSC128 = -srcdirs "src:src/c128" -map -asmlist -target c128
 PCCARGSC128X = -srcdirs "src:src/c128bank1:src/c128font:src/c128" -map -asmlist -target c128
-PCCARGSC128REU = -srcdirs "src:src/c128reu:src/c128:src/c64" -map -asmlist -target c128
+PCCARGSC128REU = -srcdirs "src:src/c128reu:src/c128:src/c64:src/c64reu" -map -asmlist -target c128
 # the PET (32 KB, BASIC 4) and the VIC-20 (with 24 KB or more)
 PCCARGSPET32 = -srcdirs "src:src/pet32" -map -asmlist -target pet32
 PCCARGSVIC20 = -srcdirs "src:src/vic20" -map -asmlist -target vic20plus24
@@ -184,6 +187,8 @@ build/p8vi-c64.prg: src/p8vi.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64) -o $@ $<
 build/p8vi-c64reu.prg: src/p8vi_c64reu.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64REU) -o $@ $<
+build/p8vi-c64xmem.prg: src/p8vi_c64reu.p8 $(SRCS)
+	$(PCC) $(PCCARGSC64XMEM) -o $@ $<
 build/p8vi-c64disk.prg: src/p8vi.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64DISK) -o $@ $<
 build/p8vi-c64font.prg: src/p8vi_c64font.p8 $(SRCS) build/oscii.fnt
@@ -706,6 +711,13 @@ test-c64reu: build/p8vi-c64reu.prg
 	$(PYTHON) -B $(RECTEST) --prg $<
 	$(PYTHON) -B $(EDTEST) screen --prg $< --reu 512
 
+# the xmem test build (not in test-all): the REU build's suites, with an
+# REU (it needs one)
+test-c64xmem: build/p8vi-c64xmem.prg
+	$(PYTHON) -B $(EDTEST) files --prg $< --reu 512 --limit 3000000000
+	$(PYTHON) -B $(RECTEST) --prg $<
+	$(PYTHON) -B $(EDTEST) screen --prg $< --reu 512
+
 # the C64 disk build (pages in SEQ files on the 1541), with the REU suites'
 # 6 KB text (--paged).  huge and bigundo are left out: their 30-64 KB of text
 # and its pages don't fit on a 1541 disk beside the program
@@ -749,8 +761,8 @@ test-jiffydos: test-c64-jiffydos test-c64-screen-jiffydos test-c64reu-jiffydos t
 # REU detection and reset tests on a C64 in VICE: detection finds every size
 # and leaves the REU's memory alone, and the REU keeps it over a reset
 test-reu: build
-	$(PCC) $(PCCARGSC64) -o build/reudetect.prg tests/reu/reudetect.p8
-	$(PCC) $(PCCARGSC64) -o build/reureset.prg tests/reu/reureset.p8
+	$(PCC) $(PCCARGSC64REU) -o build/reudetect.prg tests/reu/reudetect.p8
+	$(PCC) $(PCCARGSC64REU) -o build/reureset.prg tests/reu/reureset.p8
 	$(PYTHON) -B $(REUTEST) --build build
 
 # the 6502 fastmem routines against plain Prog8, on a C64 in VICE
@@ -939,7 +951,7 @@ size: $(PROGS)
 audit: $(PROGS)
 	$(PYTHON) $(ASMAUDIT) build/p8vi-c64.asm build/p8vi-c64reu.asm build/p8vi-c64font.asm build/p8vi-cx16.asm build/p8vi-vic20.asm
 
-.PHONY: all build clean release disk font c64 cx16 trs80 trs80m4 trs80m4x cpm dos appleii atari atarist macplus coco host amiga x16-dir frehd-dir amiga-dir quick test-all $(TESTS)
+.PHONY: all build clean release test-c64xmem disk font c64 cx16 trs80 trs80m4 trs80m4x cpm dos appleii atari atarist macplus coco host amiga x16-dir frehd-dir amiga-dir quick test-all $(TESTS)
 
 #
 # end-of-file

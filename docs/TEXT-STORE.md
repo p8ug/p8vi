@@ -39,7 +39,7 @@ The page store with extended memory:
 | `src/pagestore.p8` | the page store |
 | `src/fastmem.p8`, `src/<target>/fastmem_platform.p8` | as above |
 | `src/<target>/pagemem_platform.p8` | where the pages live |
-| C64 only: `src/c64/reu.p8` | the REU driver (`pagemem` uses it) |
+| C64 only: `src/c64reu/reu.p8` | the REU driver (`pagemem` uses it) |
 | X16 only: `src/cx16/xmem_platform.p8` | the X16's RAM banks (`pagemem` uses it) |
 
 These sets were checked by copying only them (and a small `main`) to
@@ -69,7 +69,8 @@ p8vi's C64 REU build uses `-srcdirs src:src/c64reu:src/c64`, so its
 | `src/c64reu/pagemem_platform.p8` | pages in an REU.  Pages are copied into 4 cache slots of main RAM (4 KB, from the start address given to `buffer.init()`), and changed ones are written back.  The REU's first 2 KB holds the two recovery headers.  Without an REU the pages are in main RAM from start to top.  `scratch`: 768 bytes in a `memory()` block. |
 | `src/cx16/pagemem_platform.p8` | pages (2 KB each) in banked RAM from bank 2, used in place.  Bank 0 is the KERNAL's, and a reset changes bank 1.  Without banked RAM, pages are in main RAM.  `scratch`: golden RAM `$0400`-`$067f`, so your program can use only `$0680`-`$07ff` of golden RAM. |
 | `src/virtual/pagemem_platform.p8` | pages in main RAM, seen through one window that is written back only after `changed()`.  It's stricter than the real ones, so the tests catch a page used after the next `map()`. |
-| `src/c64/reu.p8` | REU driver: `detect()` (finds the REU and its size without changing its memory), `cmd()` (one DMA copy).  It also has 8 KB bank switching (`init()`, `bank()`), which the page store doesn't use. |
+| `src/c64xmem/pagemem_platform.p8` | (the xmem test build, p8vi-c64xmem, not in the release) the C64 REU build's pages on p8c's library: a kept region "p8vi" of `xmem` holds the two recovery headers and the pages, and `xpages` copies them into the cache slots.  Other programs that use `xmem` share the REU with it, and the host's `tools/reucat.py` finds the text.  The library costs about 4.5 KB more than `src/c64reu`'s own code, so there are as many slots as fit (2 in p8vi).  It needs an REU: without one (or without room in it) it says so and ends, since pages in the little main RAM left would give only 2 KB of text. |
+| `src/c64reu/reu.p8` | REU driver: `detect()` (finds the REU and its size without changing its memory), `cmd()` (one DMA copy).  It also has 8 KB bank switching (`init()`, `bank()`), which the page store doesn't use. |
 | `src/cx16/xmem_platform.p8` | `xmem.init()` (how many banks), `xmem.select(n)` |
 | `src/c64/store_platform.p8` etc. | one line, `%import gapbuffer` or `%import pagestore`: p8vi's per-target choice of store.  Optional: your program can import a store directly. |
 
@@ -83,9 +84,9 @@ changed page is a copy that has to be written back: an REU, DMA, the
 disk; false if pages are used in place, as in the X16's banked RAM).  `docs/XMEM-DESIGN.md` explains
 the design.
 
-Not used by p8vi: `src/c64/xmem_platform.p8`, `src/c64/reucompat.p8`
-and `src/c128/reucompat.p8`.  They're 8 KB REU banks at `$a000` and the
-X16's banking calls on the C64, from an earlier plan (`docs/REU.md`).
+(`src/c64/xmem_platform.p8`, `src/c64/reucompat.p8` and
+`src/c128/reucompat.p8`, 8 KB REU banks at `$a000` from an earlier plan,
+were removed: see `docs/REU.md`.)
 
 ## The shared part: buffer.p8
 
