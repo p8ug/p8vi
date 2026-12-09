@@ -17,8 +17,9 @@ one of them:
   pages are in main RAM.  The text can be recovered after a crash or a
   reset.
 
-Nothing in these files uses the editor (`editor.p8`), `platform`,
-`features` or textio.  Only the files listed below are needed.
+Nothing in these files uses the editor (`editor.p8`), `platform` or
+`features`.  Only the files listed below are needed, and your program
+defines one constant (see "What your program defines").
 
 ## Which files to copy
 
@@ -28,6 +29,7 @@ The gap buffer only:
 |------|-----|
 | `src/buffer.p8` | the shared part of the store |
 | `src/gapbuffer.p8` | the gap buffer |
+| `src/postype.p8` | the `pos` block: the width of positions (16 bits) and `NONE` |
 | `src/fastmem.p8` | 6502 byte scans and copies (not for the virtual target) |
 | `src/<target>/fastmem_platform.p8` | turns `fastmem` on or off for the target |
 
@@ -37,14 +39,39 @@ The page store with extended memory:
 |------|-----|
 | `src/buffer.p8` | the shared part of the store |
 | `src/pagestore.p8` | the page store |
+| `src/postype.p8` | as above |
 | `src/fastmem.p8`, `src/<target>/fastmem_platform.p8` | as above |
 | `src/<target>/pagemem_platform.p8` | where the pages live |
 | C64 only: `src/c64reu/reu.p8` | the REU driver (`pagemem` uses it) |
 | X16 only: `src/cx16/xmem_platform.p8` | the X16's RAM banks (`pagemem` uses it) |
 
 These sets were checked by copying only them (and a small `main`) to
-an empty directory and compiling for the C64, X16, VIC-20 and virtual
-targets.
+an empty directory and compiling with p8c (2026-12-08): the gap buffer
+for the C64, the X16, the VIC-20 with 24 KB (`-target vic20plus24`; the
+plain `vic20` target is the unexpanded machine, too small) and the
+virtual target, the page store for the C64 (with `src/c64reu`), the X16
+and the virtual target.  On the virtual target the small program ran
+and gave the right answers.
+
+`src/postype.p8` imports textio and `conv`: `pos.print`, `pos.text` and
+`pos.parse` are aliases of their routines for positions and line
+numbers (unused ones cost nothing).
+
+## What your program defines
+
+`buffer.p8` takes the number of marks from your program:
+
+```prog8
+main {
+    const ubyte BUFFER_MARKS = 4    ; buffer.NUM_MARKS
+    ...
+}
+```
+
+Without it the compiler stops with "undefined symbol:
+main.BUFFER_MARKS".  Every mark is moved on every insert and delete, so
+take as many as you use (p8vi: 29 with vi's marks, `features.MARKS`, 2
+without; the tests: 4).
 
 Optional:
 
@@ -95,10 +122,13 @@ were removed: see `docs/REU.md`.)
 `%option merge`).  It has:
 
 - **Positions:** offsets in the text, 0 to `length()`, so at most 64 KB.
-  `NONE` ($ffff) means no result.
-- **Marks:** `NUM_MARKS` (4) positions that move with inserts and
-  deletes.  Use them for the cursor, the top of the screen and so on:
-  `set_mark()`, `get_mark()`.
+  `NONE` ($ffff) means no result.  Their width is set in one place,
+  `src/postype.p8`: p8vi's wide builds (the 32-bit host and the 68000
+  machines) compile copies of the stores with 32-bit positions and their
+  own `postype.p8`.
+- **Marks:** `NUM_MARKS` (your `main.BUFFER_MARKS`) positions that move
+  with inserts and deletes.  Use them for the cursor, the top of the
+  screen and so on: `set_mark()`, `get_mark()`.
 - **Change tracking:** `modified` (cleared by `loaded()` and `clear()`;
   the editor clears it after a save) and `changes` (a counter).
   `change_start` and `change_end` give the range that differs since the
@@ -175,9 +205,16 @@ an example of all of these:
 
 ## Names to watch out for
 
-The store uses the block names `buffer`, `fastmem` and `pagemem`, plus
-`reu` on the C64 and `xmem` on the X16, so your program can't have
-blocks with these names.
+The stores use the block names `buffer`, `pos` and `fastmem`, and the
+page store `pagemem` too, plus `reu` (`src/c64reu`, the C64 REU driver)
+or `xmem` (`src/cx16/xmem_platform.p8`, the X16's banks).  Your program
+can't have blocks with these names.
+
+p8c's library has modules `reu` and `xmem` of its own (the C64 and the
+C128 now; `xmem` for the X16 is planned).  A `-srcdirs` directory comes
+before the library, so the page store's `reu` and `xmem` hide them: don't
+use those library modules in the same program (`src/c64xmem` is the page
+store on the library's instead).  The gap buffer uses neither.
 
 The C64 page store needs BASIC banked out, which is Prog8's default:
 the REU sees the same memory as the CPU.

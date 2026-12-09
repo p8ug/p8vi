@@ -1,5 +1,7 @@
 ; The gap buffer: a text store in one block of memory (see buffer.p8 for
-; what a text store is and does).  The VIC-20 uses it.
+; what a text store is and does).  Most of p8vi's builds use it (the ones
+; with extended memory use the page store); docs/TEXT-STORE.md says how to
+; use it in another program.
 ;
 ; Memory layout (ram addresses):
 ;
