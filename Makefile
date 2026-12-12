@@ -31,6 +31,7 @@ endif
 # the Python scripts the recipes run: their paths are here, not in the
 # commands (forward slashes: Python takes them on Windows too)
 EDTEST = tests/vice/edtest.py
+HLTEST = tests/vice/hltest.py
 RECTEST = tests/vice/rectest.py
 CPMTEST = tests/cpm/cpmtest.py
 M4TEST = tests/cpm/m4test.py
@@ -88,6 +89,14 @@ PCCARGSC64XMEMFONT = $(PCCARGSC64XMEM)
 # fits a CBM disk's 16 characters): the font build with overlays, its font
 # and screen in VIC-II bank 2 below the overlays' window (not in the release)
 PCCARGSC64OVLFONT = $(PCCARGSC64XMEM)
+# the highlight test builds (docs/HIGHLIGHT.md): p8vi-ovlfont and
+# p8vi-cx16isoovl with the tests' highlighter, tests/highlight, in front of
+# src's (which does nothing); not in the release.  p8vi-lite16 is compiled
+# from ISO copies, as p8vi-cx16iso is.
+PCCARGSLITE64 = -srcdirs "tests/highlight:src:src/c64xmem:src/c64" -map -asmlist -target c64
+LITE16 = build/lite16
+LITE16_DIRS = src src/cx16 tests/highlight
+PCCARGSLITE16 = -srcdirs "$(LITE16)/highlight:$(LITE16)/src:$(LITE16)/cx16" -map -asmlist -target cx16
 PCCARGSC64DISK = -srcdirs "src:src/diskpage:src/c64" -map -asmlist -target c64
 PCCARGSC64FONT = $(PCCARGSC64REU)
 # the X16: the page store in banked RAM.  the ISO mode build compiles every
@@ -150,7 +159,7 @@ PCCARGSCOCO3 = -srcdirs "src:src/coco3:src/coco" -map -target coco3ram -varshigh
 # (--bytewise: a 68000 long must be at an even address), src/m68k's strings.
 # all with src/trs80's charset, fastmem and store; all but the Macintosh
 # (its window is the library's txt) with src/cpm's screen
-WIDEMODS = editor,buffer,gapbuffer,fastmem_platform,charset_platform
+WIDEMODS = editor,buffer,gapbuffer,fastmem_platform,charset_platform,highlight
 WIDE_DIRS = src src/trs80
 HOSTWIDE = build/hostwide
 PCCARGSHOST = -srcdirs "src/wide:$(HOSTWIDE)/src:src/host:src/cpm:$(HOSTWIDE)/trs80" -target llvm64
@@ -205,6 +214,11 @@ build/p8vi-c64xmemfont.prg: src/p8vi_c64font.p8 $(SRCS) build/oscii.fnt
 	$(PCC) $(PCCARGSC64XMEMFONT) -o $@ $<
 build/p8vi-ovlfont.prg: src/p8vi_c64ovlfont.p8 $(SRCS) build/oscii.fnt
 	$(PCC) $(PCCARGSC64OVLFONT) -o $@ $<
+build/p8vi-lite64.prg: tests/highlight/p8vi_lite64.p8 tests/highlight/highlight.p8 $(SRCS) build/oscii.fnt
+	$(PCC) $(PCCARGSLITE64) -o $@ $<
+build/p8vi-lite16.prg: tests/highlight/p8vi_lite16.p8 tests/highlight/highlight.p8 $(SRCS) $(ENCODE_COPY)
+	$(PYTHON) $(ENCODE_COPY) --encoding iso $(LITE16) $(LITE16_DIRS)
+	$(PCC) $(PCCARGSLITE16) -o $@ $(LITE16)/highlight/p8vi_lite16.p8
 build/p8vi-c64disk.prg: src/p8vi.p8 $(SRCS)
 	$(PCC) $(PCCARGSC64DISK) -o $@ $<
 build/p8vi-c64font.prg: src/p8vi_c64font.p8 $(SRCS) build/oscii.fnt
@@ -748,6 +762,14 @@ test-ovlfont: build/p8vi-ovlfont.prg build/oscii.fnt
 	$(PYTHON) -B $(RECTEST) --prg $< --font build/oscii.fnt --font-screen b800
 	$(PYTHON) -B $(EDTEST) screen --prg $< --font build/oscii.fnt --font-screen b800 --reu 512
 
+# the highlight test build (docs/HIGHLIGHT.md): the hook's suites, then
+# p8vi-ovlfont's (editing doesn't change with colours)
+test-lite64: build/p8vi-lite64.prg build/oscii.fnt
+	$(PYTHON) -B $(HLTEST) --prg $< --font build/oscii.fnt --font-screen b800
+	$(PYTHON) -B $(EDTEST) files --prg $< --font build/oscii.fnt --font-screen b800 --reu 512 --limit 3000000000 $(FONT_SKIP) --skip bigundo
+	$(PYTHON) -B $(RECTEST) --prg $< --font build/oscii.fnt --font-screen b800
+	$(PYTHON) -B $(EDTEST) screen --prg $< --font build/oscii.fnt --font-screen b800 --reu 512
+
 # (it needs an REU: no suite without one)
 test-c64xmemfont: build/p8vi-c64xmemfont.prg build/oscii.fnt
 	$(PYTHON) -B $(EDTEST) files --prg $< --font build/oscii.fnt --reu 512 --limit 3000000000 $(FONT_SKIP)
@@ -987,7 +1009,7 @@ size: $(PROGS)
 audit: $(PROGS)
 	$(PYTHON) $(ASMAUDIT) build/p8vi-c64.asm build/p8vi-c64reu.asm build/p8vi-c64font.asm build/p8vi-cx16.asm build/p8vi-vic20.asm
 
-.PHONY: all build clean release test-c64xmem test-c64ovl test-c64xmemfont test-ovlfont disk font c64 cx16 trs80 trs80m4 trs80m4x cpm dos appleii atari atarist macplus coco host amiga x16-dir frehd-dir amiga-dir quick test-all $(TESTS)
+.PHONY: all build clean release test-c64xmem test-c64ovl test-c64xmemfont test-ovlfont test-lite64 disk font c64 cx16 trs80 trs80m4 trs80m4x cpm dos appleii atari atarist macplus coco host amiga x16-dir frehd-dir amiga-dir quick test-all $(TESTS)
 
 #
 # end-of-file

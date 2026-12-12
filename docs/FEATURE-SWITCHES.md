@@ -170,6 +170,38 @@ with "not defined symbol".  It goes in `main`, not in `features`: Prog8
 leaves the `features` block out of the program, `%asm` and all, because
 `main` is in another module (`bugs/block_asm_dropped.p8`).
 
+### Code behind a switch that is off still has to compile
+
+The compiler leaves out `if features.X { ... }` when `X` is false, but it
+checks the names inside first: a call to a subroutine that doesn't exist
+on this target is an error even there.  And every target compiles it, so
+an `asmsub` with 6502 registers in a module every build imports stops
+the 6809 and 8086 builds.  For a feature only some targets have, either
+give the others a routine that does nothing (as `platform.color_cursor`
+on the C64), or write the module in Prog8 with `sys.target` tests, which
+are constants too (`src/hlscreen.p8`: the C64's and the X16's colours
+from their addresses, nothing on the rest).
+
+### A switch that comes with a module
+
+A switch can be a constant in a module that `-srcdirs` chooses, instead
+of a line in every toplevel file.  `src/highlight.p8` has `const bool
+ENABLED = false` and routines that do nothing.  A program (or a test
+build) that highlights has its own `highlight.p8` in a source directory
+before `src`, with `ENABLED = true`.  The editor tests
+`highlight.ENABLED`, so the switch and the code it needs come together.
+
+### Keep a feature's variables in its own subroutines
+
+A local variable that only the switched-off code uses still costs bytes
+in the build without the feature: Prog8 keeps it, and clears it when the
+subroutine starts.  Put the feature's code, with its variables, in a
+subroutine of its own, and call it from inside the `if`: with the switch
+off nothing calls it, and the compiler leaves it out
+(`view.draw_all_colours()`, `view.scrolled_colours()`).  Compare the
+builds byte for byte to be sure (`cmp`): p8vi's builds without a
+highlighter are the same as before the hook.
+
 ## Checking that it worked
 
 Compare the sizes of two builds, one with the switch on and one with it off:

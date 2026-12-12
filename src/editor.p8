@@ -10,6 +10,8 @@
 
 %import store_platform
 %import platform
+%import highlight
+%import hlscreen
 
 main {
     const ubyte MODE_CMD        = 0     ; typing a ':' command or a '/' or '?' search
@@ -2767,6 +2769,17 @@ view {
 
     ubyte[txt.DEFAULT_WIDTH] linebuf
 
+    ; (highlight.ENABLED) syntax highlighting: the state each row starts
+    ; and ends in (what the highlighter is in the middle of there: a
+    ; comment, a string), the same for the rows on the screen now, and the
+    ; colours of a row (docs/HIGHLIGHT.md)
+    ubyte[txt.DEFAULT_HEIGHT] row_state
+    ubyte[txt.DEFAULT_HEIGHT] row_end
+    ubyte[txt.DEFAULT_HEIGHT] drawn_state
+    ubyte[txt.DEFAULT_HEIGHT] drawn_end
+    ubyte[txt.DEFAULT_WIDTH] colours
+    bool colours_ready      ; hlscreen.init() was called
+
     ; (features.NUMBER) the line number (from 0) of each screen row's line,
     ; and the low byte of the one drawn, to draw a row again when only its
     ; number changed (a line split or joined can leave the rows after it
@@ -2887,6 +2900,10 @@ view {
             if row_start[main.MIN_ROW + k] == drawn_top {
                 ; down: rows came in at the top
                 platform.scroll_rows(main.MIN_ROW, main.MAX_ROW, k, false)
+                if highlight.ENABLED {
+                    scrolled_colours(k, false)
+                    return true
+                }
                 for r in main.MIN_ROW to main.MIN_ROW + k - 1
                     draw_row(r)
                 return true
@@ -2894,12 +2911,39 @@ view {
             if top == drawn_start[main.MIN_ROW + k] {
                 ; up: rows came in at the bottom
                 platform.scroll_rows(main.MIN_ROW, main.MAX_ROW, k, true)
+                if highlight.ENABLED {
+                    scrolled_colours(k, true)
+                    return true
+                }
                 for r in main.MAX_ROW - k + 1 to main.MAX_ROW
                     draw_row(r)
                 return true
             }
         }
         return false
+    }
+
+    ; (highlight.ENABLED) the screen scrolled k rows (up: rows came in at
+    ; the bottom): the colours move too, and the rows that came in are
+    ; drawn.  down, the new rows start in the state of the text before
+    ; them, and the rows that moved are drawn again if that changes the
+    ; state they start in; up, the rows that moved keep their states.
+    sub scrolled_colours(ubyte k, bool up) {
+        ubyte r
+        ubyte state
+        hlscreen.scroll_colours(main.MIN_ROW, main.MAX_ROW, k, up)
+        if up {
+            for r in main.MIN_ROW to main.MAX_ROW - k
+                state = carry(r, r + k, drawn_state[r + k])
+            for r in main.MAX_ROW - k + 1 to main.MAX_ROW
+                state = draw_in(r, state)
+        } else {
+            state = top_state()
+            for r in main.MIN_ROW to main.MIN_ROW + k - 1
+                state = draw_in(r, state)
+            for r in main.MIN_ROW + k to main.MAX_ROW
+                state = carry(r, r - k, state)
+        }
     }
 
     ; returns the start of the screen row (part of a wrapped line) containing position
@@ -3043,9 +3087,55 @@ view {
 
     sub draw_all() {
         ubyte r
+        if highlight.ENABLED {
+            draw_all_colours()
+            return
+        }
         for r in main.MIN_ROW to main.MAX_ROW
             draw_row(r)
         drawn()
+    }
+
+    ; (highlight.ENABLED) draw_all() with colours: the top row in the state
+    ; of the text before it
+    sub draw_all_colours() {
+        ubyte r
+        if not colours_ready {
+            hlscreen.init()
+            colours_ready = true
+        }
+        ubyte state = top_state()
+        for r in main.MIN_ROW to main.MAX_ROW
+            state = draw_in(r, state)
+        drawn()
+    }
+
+    ; (highlight.ENABLED) the state the top row starts in, from the text
+    ; before it
+    sub top_state() -> ubyte {
+        if row_start[main.MIN_ROW] == NONE
+            return 0
+        return highlight.sync(row_start[main.MIN_ROW])
+    }
+
+    ; (highlight.ENABLED) draw row r, which starts in state.  returns the
+    ; state it ends in
+    sub draw_in(ubyte r, ubyte state) -> ubyte {
+        row_state[r] = state
+        draw_row(r)
+        return row_end[r]
+    }
+
+    ; (highlight.ENABLED) row r shows what was drawn on row old, the same
+    ; text: if it starts in the state it was drawn in, its colours are
+    ; right too, else it is drawn again.  returns the state it ends in
+    sub carry(ubyte r, ubyte old, ubyte state) -> ubyte {
+        row_state[r] = state
+        if drawn_state[old] == state
+            row_end[r] = drawn_end[old]
+        else
+            draw_row(r)
+        return row_end[r]
     }
 
     ; redraw only the rows whose text may have changed since the last draw.
@@ -3059,6 +3149,10 @@ view {
         ; how far text after the change moved (wraps around for a shrink)
         uword moved = buffer.length() - drawn_length
         ubyte r
+        if highlight.ENABLED {
+            draw_changed_colours(change_start, change_end, moved)
+            return
+        }
         for r in main.MIN_ROW to main.MAX_ROW {
             start = row_start[r]
             if start == NONE {
@@ -3077,6 +3171,37 @@ view {
         drawn()
     }
 
+    ; (highlight.ENABLED) draw_changed() with colours: a row that is the
+    ; same is drawn again all the same if it starts in another state than it
+    ; was drawn in (a /* typed above it).  the top row's state is the one it
+    ; was drawn with, unless the text before it changed.
+    sub draw_changed_colours(uword change_start, uword change_end, uword moved) {
+        uword start
+        ubyte r
+        ubyte state = drawn_state[main.MIN_ROW]
+        if change_start < row_start[main.MIN_ROW]
+            state = top_state()
+        for r in main.MIN_ROW to main.MAX_ROW {
+            start = row_start[r]
+            if start == NONE {
+                if drawn_start[r] == NONE {
+                    row_state[r] = state
+                    row_end[r] = state
+                    continue
+                }
+            } else if drawn_start[r] != NONE and row_len[r] == drawn_len[r] and
+                    (not features.NUMBER or not main.show_numbers or lsb(row_num[r]) == drawn_num[r]) {
+                if (start + row_len[r] < change_start and drawn_start[r] == start) or
+                        (start >= change_end and drawn_start[r] + moved == start) {
+                    state = carry(r, r, state)
+                    continue
+                }
+            }
+            state = draw_in(r, state)
+        }
+        drawn()
+    }
+
     ; remember what is on the screen now
     sub drawn() {
         ubyte r
@@ -3085,6 +3210,10 @@ view {
             drawn_len[r] = row_len[r]
             if features.NUMBER
                 drawn_num[r] = lsb(row_num[r])
+            if highlight.ENABLED {
+                drawn_state[r] = row_state[r]
+                drawn_end[r] = row_end[r]
+            }
         }
         drawn_top = buffer.get_mark(main.MARK_TOP)
         drawn_length = buffer.length()
@@ -3093,6 +3222,11 @@ view {
 
     ; draw one text row straight into screen memory
     sub draw_row(ubyte r) {
+        if highlight.ENABLED and row_start[r] == NONE {
+            ; (no text: the plain colour, and the state stays)
+            row_end[r] = row_state[r]
+            hlscreen.put_colours(r, 0, 0, 0)
+        }
         if features.FONT and main.font_ascii and row_start[r] == NONE {
             ; the font build has vi's ~ ($de in its font)
             platform.put_row(r, 0, "\xde", 1)
@@ -3114,10 +3248,23 @@ view {
             }
             void buffer.copy_out(row_start[r], row_len[r], &linebuf + main.NUMBER_WIDTH)
             platform.put_row(r, main.MIN_COL - main.NUMBER_WIDTH, linebuf, row_len[r] + main.NUMBER_WIDTH)
+            if highlight.ENABLED
+                put_colours(r, &linebuf + main.NUMBER_WIDTH)
             return
         }
         void buffer.copy_out(row_start[r], row_len[r], linebuf)
         platform.put_row(r, main.MIN_COL, linebuf, row_len[r])
+        if highlight.ENABLED
+            put_colours(r, linebuf)
+    }
+
+    ; (highlight.ENABLED) the colours of row r, whose text is at text (the
+    ; line numbers in front of it stay plain)
+    sub put_colours(ubyte r, pointer text) {
+        uword end = row_start[r] + row_len[r]
+        bool line_end = end >= buffer.length() or buffer.get(end) == buffer.eol
+        row_end[r] = highlight.row(row_state[r], text, row_len[r], line_end, &colours)
+        hlscreen.put_colours(r, main.MIN_COL, &colours, row_len[r])
     }
 
     const ubyte SCREEN_SPACE = $20      ; screen code of a space

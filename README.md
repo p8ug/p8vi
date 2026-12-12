@@ -87,6 +87,10 @@ compiler leaves the code out.
 `docs/TEXT-STORE.md` lists the files to copy to use the text stores (the
 gap buffer, or the page store with an REU or the X16's banked RAM) in
 another program.
+`docs/HIGHLIGHT.md` describes the editor's hook for syntax highlighting:
+a program that uses p8vi's editor (an IDE) brings a highlighter, and the
+editor colours the text on the C64 and the X16.  p8vi itself doesn't
+highlight.
 
 `p8vi-c64font` (the `FONT` switch, `src/c64/font.p8`) is the REU build
 with OSCII (C64 OS + ASCII), a font that has the ASCII characters PETSCII
@@ -192,6 +196,11 @@ The useful `make` targets are:
 | `make test-c64font` | The C64 REU build's tests on the font build, and its own (`font`) |
 | `make test-c64disk` | The VICE editor and redraw tests on the C64 disk build, on a 1541 |
 | `make test-c64-screen` | Check partial redraws against full redraws in VICE (~30 s) |
+| `make test-c64xmem` | The REU suites on p8vi-c64xmem, the test build with the page store on p8c's xmem and xpages (not in the release) |
+| `make test-c64ovl` | The same on p8vi-c64ovl, that build with part of its code in overlays (not in the release) |
+| `make test-c64xmemfont` | The font build's suites on p8vi-c64xmemfont, the font build on xmem (not in the release) |
+| `make test-ovlfont` | The font build's suites on p8vi-ovlfont, the font build with overlays, its font in VIC-II bank 2 (not in the release) |
+| `make test-lite64` | The syntax highlighting hook on p8vi-lite64 (p8vi-ovlfont with the tests' highlighter, `tests/vice/hltest.py`, `docs/HIGHLIGHT.md`), then p8vi-ovlfont's suites on it (not in the release) |
 | `make test-plus4` | The VICE editor and redraw tests on a Plus/4 (`xplus4`, `tests/vice/edtest.py --machine plus4`) |
 | `make emu-plus4` | Run the Plus/4 version in `xplus4`, with a disk of its own (`build/testplus4.d64`) |
 | `make test-pet32` | The VICE editor and redraw tests on a PET 4032 (`xpet`, `tests/vice/edtest.py --machine pet`), without the suites for the features it leaves out |

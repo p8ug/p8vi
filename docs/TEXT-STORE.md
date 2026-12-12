@@ -202,6 +202,10 @@ an example of all of these:
   piece at a time into a small buffer on the way, not in the pages.
 - **Drawing:** `copy_out()` per line, with `change_start` and
   `change_end` to skip what didn't change.
+- **Colours:** with a highlighter (`docs/HIGHLIGHT.md`), each row it
+  draws is coloured from its text and the state the row before it ended
+  in.  The editor's part is `view`, not the store: the highlighter's
+  `sync()` reads the text with `get()` and `copy_out()`.
 - **Commands:** `undo_mark()` before each command.  The cursor goes in
   a mark.
 
