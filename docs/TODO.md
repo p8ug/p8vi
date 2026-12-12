@@ -156,6 +156,51 @@ aren't.
   character ROM can't be seen from the VIC bank the font is in); vi's `{`
   and `}` paragraph motions, now that they can be typed.
 
+## Syntax highlighting (a hook for programs that use the editor)
+
+Not planned for p8vi itself.  The highlighter is a program's own (an IDE on
+uilib, which uses a copy of p8vi's editor).  p8vi would have only the hook,
+a provider that does nothing, and the colour drawing.  Only builds with
+room would get it: the C64 with an REU, xmem, overlays and the OSCII font
+(as `p8vi-ovlfont`), and the X16 in ISO mode with the page store.  Not
+the builds that keep the text in a gap buffer in main RAM.
+
+- **The hook:** `features.HIGHLIGHT`.  `view.draw_row`, after
+  `buffer.copy_out`, calls `highlight.row(state, text, len, colours) ->
+  end_state`: the provider gives each character its colour and returns
+  what the row ends in the middle of (a comment, a string), one byte.
+  p8vi's `highlight` block does nothing; a program puts its own in front
+  with `-srcdirs`, the way `_platform` modules are chosen.
+- **The state of each row:** `row_state[]` (what the row starts in the
+  middle of) and `drawn_state[]` (what it was drawn with), carried along
+  where `layout_from` reuses the old rows.  `draw_changed` also redraws a
+  row whose start state isn't the one it was drawn with, so typing `/*`
+  redraws the rows below until the states agree again.
+- **Rows from above the screen:** `highlight.sync(position) -> state`
+  for the top row after a jump (`G`, a search) or a scroll up.  If the
+  rows that scroll in at the top end in another state than the old top
+  row began with, the screen is drawn again.  Prog8's `/* */` comments
+  nest, so a Prog8 provider keeps the depth in the state.
+- **Colours on the screen:** a `put_row` that also writes the colours,
+  and a `scroll_rows` that moves them too.  Neither touches the colours
+  now: on the C64 the colour RAM at `$d800` (the same in the font builds),
+  on the X16 VERA's colour bytes (`put_row` writes every other byte).
+  Rows drawn without colours (`~`, the status line) get the plain colour.
+  The X16's ISO mode cursor (`color_cursor`) swaps the colours of the
+  character under it: it has to come back after a row is drawn again.
+- **Tests:** test builds `p8vi-lite64` (the C64, as `p8vi-ovlfont`) and
+  `p8vi-lite16` (the X16 in ISO mode), not in the release (a name of at
+  most 12 characters keeps the C64's `.non` within a CBM file name's 16).
+  A provider in `tests/highlight/` with a few rules (digits, strings,
+  nested comments, about 100-150 bytes), and the same rules in Python
+  work out the colours edtest expects from the screen it reads.  edtest
+  reads the colour RAM or VERA's colour bytes besides the screen.  To
+  try: `/*` opened and closed, nested comments, a string wrapped onto the
+  next row, scrolling and jumping into a comment, undo, `:e`, the ISO
+  cursor on a coloured character, and how often the provider is called
+  while typing.  Every other build stays byte-identical with the hook
+  off.
+
 ## Pages on disk (`p8vi-c64disk`, an experiment)
 
 The page store with its pages in SEQ files, `p8vi.swp...`, on the
